@@ -22,8 +22,18 @@ RUN apt update && \
     apt autoremove -y && \
     apt clean
 
+RUN wget http://http.us.debian.org/debian/pool/main/d/debian-archive-keyring/debian-archive-keyring_2025.1_all.deb
+RUN dpkg -i debian-archive-keyring_2025.1_all.deb
+
+RUN echo "deb http://archive.debian.org/debian buster main contrib non-free" >> /etc/apt/sources.list && \
+    echo "deb-src http://archive.debian.org/debian buster main contrib non-free" >> /etc/apt/sources.list && \
+    echo "deb http://archive.debian.org/debian-security buster/updates main" >> /etc/apt/sources.list && \
+    echo "deb-src http://archive.debian.org/debian-security buster/updates main" >> /etc/apt/sources.list && \
+    echo 'Acquire::Check-Valid-Until "false";' > /etc/apt/apt.conf.d/99no-check-valid-until && \
+    apt-get update
+
 # Create and initialize chroot environment with qemu-debootstrap
-RUN qemu-debootstrap --arch ${ARCH} buster /mnt/data/${ARCH} http://deb.debian.org/debian/
+RUN qemu-debootstrap --arch ${ARCH} --keyring=/usr/share/keyrings/debian-archive-keyring.gpg --no-check-gpg buster /mnt/data/${ARCH} http://archive.debian.org/debian/
 
 # Copy qemu static to chroot for architecture emulation
 RUN cp /usr/bin/qemu-${QEMU}-static /mnt/data/${ARCH}/usr/bin/
